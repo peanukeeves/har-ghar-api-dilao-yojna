@@ -55,6 +55,13 @@ export async function syncIssues(gh, status, { owner, dashboardUrl }) {
   }
 }
 
+// Sends a clearly marked alert through every channel, to prove they reach you.
+export function testStatus(status) {
+  const group = { id: 'test', name: 'TEST ALERT, nothing is wrong' };
+  const monitor = { ...status.monitors[0], group: 'test', name: 'Example API', status: 'down', reason: 'This is only a test of the alerts' };
+  return { ...status, groups: [group], monitors: [monitor], events: [{ group: 'test', type: 'down' }] };
+}
+
 export async function sendMessages(status, env) {
   for (const event of status.events) {
     const group = status.groups.find(g => g.id === event.group);
@@ -88,7 +95,10 @@ export async function runAlerts(status, env) {
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const status = await readJson(`${DATA_DIR}/status.json`, null);
   if (!status) console.log('No results yet.');
-  else {
+  else if (process.env.TEST_ALERT === 'true') {
+    await runAlerts(testStatus(status), process.env);
+    console.log('Test alert sent. Close its issue once you have seen it.');
+  } else {
     for (const e of status.events) console.log(`${e.group}: ${e.type}`);
     await runAlerts(status, process.env);
   }

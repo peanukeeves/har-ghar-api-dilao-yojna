@@ -8,7 +8,7 @@ Latest results: [STATUS.md](STATUS.md), or the dashboard once it is turned on.
 
 1. **Dashboard:** open Settings > Pages and set Source to **GitHub Actions**. The address appears there after the next test.
 2. **Alerts:** a failure opens a GitHub issue that mentions the repository owner, and GitHub emails it according to your notification settings. Nothing to set up.
-3. **Test now:** Actions > Test the APIs > Run workflow.
+3. **Test now:** Actions > Test the APIs > Run workflow. Tick **Also send a test alert** to check that alerts reach you.
 
 ## What a test does
 

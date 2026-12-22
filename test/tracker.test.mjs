@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
-import { githubClient, runAlerts, syncIssues } from '../src/alert.mjs';
+import { githubClient, runAlerts, syncIssues, testStatus } from '../src/alert.mjs';
 import { mergeRun } from '../src/check.mjs';
 import { validateConfig } from '../src/config.mjs';
 import { probe, verify } from '../src/probe.mjs';
@@ -105,6 +105,12 @@ test('webhook gets the message, and a failed alert is reported without its addre
   assert.match(JSON.parse(received[0].body).text, /Site: 1 of 2/);
   await assert.rejects(runAlerts(status, { ALERT_WEBHOOK_URL: `${base}/blocked?key=secret` }),
     err => /403/.test(err.message) && !/secret/.test(err.message));
+});
+
+test('a test alert is clearly marked and never blames a real site', async () => {
+  received.length = 0;
+  await runAlerts(testStatus(step(null, 'up', 'up', 1)), { ALERT_WEBHOOK_URL: `${base}/hook` });
+  assert.match(JSON.parse(received[0].body).text, /^TEST ALERT, nothing is wrong/);
 });
 
 test('the GitHub client sends to the right repository', async () => {
