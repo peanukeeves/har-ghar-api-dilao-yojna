@@ -1,17 +1,17 @@
 # Parliament API tracker
 
-Last tested: **22 Dec 2026, 20:20 IST**
+Last tested: **22 Dec 2026, 20:23 IST**
 
 ## Sansad
 
 | API | Status | Response | Details |
 |---|---|---|---|
-| [Bills, both Houses](https://sansad.in/api_rs/legislation/getBills?loksabha=&sessionNo=&billName=&house=&ministryName=&billType=Government&billCategory=&billStatus=&introductionDateFrom=01%2F12%2F2025&introductionDateTo=31%2F12%2F2025&passedInLsDateFrom=&passedInLsDateTo=&passedInRsDateFrom=&passedInRsDateTo=&page=1&size=10&locale=en&sortOn=billIntroducedDate&sortBy=desc) | ✅ Working | 1.9 s | 10 records found |
-| [Bill statuses](https://sansad.in/api_rs/legislation/getBillStatus?locale=en) | ✅ Working | 0.9 s | 9 records found |
+| [Bills, both Houses](https://sansad.in/api_rs/legislation/getBills?loksabha=&sessionNo=&billName=&house=&ministryName=&billType=Government&billCategory=&billStatus=&introductionDateFrom=01%2F12%2F2025&introductionDateTo=31%2F12%2F2025&passedInLsDateFrom=&passedInLsDateTo=&passedInRsDateFrom=&passedInRsDateTo=&page=1&size=10&locale=en&sortOn=billIntroducedDate&sortBy=desc) | ✅ Working | 2.3 s | 10 records found |
+| [Bill statuses](https://sansad.in/api_rs/legislation/getBillStatus?locale=en) | ✅ Working | 1.0 s | 9 records found |
 | [Ministries](https://sansad.in/api_rs/legislation/getMinistryName?locale=en) | ✅ Working | 0.2 s | 68 records found |
 | [Lok Sabha sessions](https://sansad.in/api_ls/business/getAllLoksabhaAndSession?locale=en) | ✅ Working | 0.5 s | 6 records found |
 | [Member search](https://sansad.in/api_ls/member?loksabha=18&sitting=1&locale=en&searchText=tharoor&page=1&size=5) | ✅ Working | 0.2 s | 1 records found |
-| [Lok Sabha questions](https://sansad.in/api_ls/question/qetFilteredQuestionsAns?loksabhaNo=18&sessionNumber=8&pageNo=1&locale=en&pageSize=3) | ✅ Working | 3.1 s | 3 records found |
+| [Lok Sabha questions](https://sansad.in/api_ls/question/qetFilteredQuestionsAns?loksabhaNo=18&sessionNumber=8&pageNo=1&locale=en&pageSize=3) | ✅ Working | 1.7 s | 3 records found |
 | [Committees](https://sansad.in/api_ls/committee/allCommittee) | ✅ Working | 0.5 s | 81 records found |
 
 ## PRS India
