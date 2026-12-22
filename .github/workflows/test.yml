@@ -1,0 +1,17 @@
+name: Test the tracker's own code
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ["src/**", "test/**", monitors.json]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm test

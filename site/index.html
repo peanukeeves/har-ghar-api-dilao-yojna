@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parliament API tracker</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f4; --surface: #ffffff; --ink: #191919; --ink-2: #5f5f5f; --line: #dededa;
+  --up: #0aac23; --slow: #fbb315; --down: #dc3c3d; --none: #d9d9d5; --series: #257de0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #111111; --surface: #191919; --ink: #efefef; --ink-2: #a6a6a6; --line: #333333;
+    --none: #3a3a3a; --series: #338ced;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 20px; margin: 0 0 20px; }
+h2 { font-size: 17px; margin: 0; }
+h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; color: var(--ink-2); }
+a { color: inherit; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+.notice { border-color: var(--down); }
+.hero { display: grid; grid-template-columns: minmax(230px, 1fr) 2fr; gap: 32px; }
+.time { font-size: 44px; line-height: 1.1; font-weight: 650; font-variant-numeric: tabular-nums; }
+.date { font-size: 18px; }
+.muted { color: var(--ink-2); font-size: 13px; }
+.verdict { display: flex; gap: 8px; align-items: center; margin-top: 16px; font-weight: 600; }
+.group-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.row { border-top: 1px solid var(--line); }
+.row summary { display: grid; grid-template-columns: 24px minmax(140px, 1.3fr) 110px 2fr 76px; gap: 12px; align-items: center; padding: 12px 0; cursor: pointer; list-style: none; }
+.row summary::-webkit-details-marker { display: none; }
+summary:focus-visible, .hit:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+.name { font-weight: 550; }
+.right { text-align: right; font-variant-numeric: tabular-nums; }
+.icon { width: 20px; height: 20px; display: block; flex: none; }
+.strip { display: flex; gap: 2px; height: 24px; }
+.strip span { flex: 1; border-radius: 2px; background: var(--none); }
+.strip .up { background: var(--up); }
+.strip .slow { background: var(--slow); height: 75%; align-self: end; }
+.strip .down { background: var(--down); height: 45%; align-self: end; }
+.detail { padding: 4px 0 20px 36px; }
+.detail p { margin: 0 0 12px; overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 13px; width: 100%; }
+th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; }
+svg { display: block; width: 100%; height: auto; }
+.detail > svg { max-width: 620px; }
+svg text { fill: var(--ink-2); font-size: 11px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 13px; color: var(--ink-2); }
+.legend span { display: flex; gap: 6px; align-items: center; }
+.legend .icon { width: 14px; height: 14px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); padding: 6px 10px; border-radius: 6px; font-size: 13px; max-width: 280px; white-space: pre-line; z-index: 5; }
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; gap: 20px; }
+  .row summary { grid-template-columns: 24px 1fr 76px; }
+  .row .state { display: none; }
+  .row .strip { grid-column: 1 / -1; grid-row: 2; }
+  .detail { padding-left: 0; }
+}
+</style>
+</head>
+<body>
+<main id="app"><p>Loading the latest results…</p></main>
+<div id="tip" hidden></div>
+<script type="module">
+const LABEL = { up: 'Working', slow: 'Slow', down: 'Not working' };
+const STRIP_RUNS = 40, LOG_DAYS = 14, HOUR = 3600e3;
+const app = document.getElementById('app'), tip = document.getElementById('tip');
+
+// Builds elements with textContent only, so data can never inject markup.
+function el(tag, props = {}, ...kids) {
+  const svg = ['svg', 'circle', 'path', 'line', 'text', 'rect', 'polyline', 'g'].includes(tag);
+  const node = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) if (v != null) node.setAttribute(k, v);
+  node.append(...kids.filter(k => k != null));
+  return node;
+}
+function withTip(node, text) {
+  node.addEventListener('pointermove', e => {
+    tip.textContent = text; tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = (e.clientY + 16 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 12 : e.clientY + 16) + 'px';
+  });
+  node.addEventListener('pointerleave', () => { tip.hidden = true; });
+  return node;
+}
+// Shape as well as colour carries the state: tick, dash, cross.
+const MARK = { up: 'M5.5 10.5l3 3 6-6.5', slow: 'M6 10h8', down: 'M7 7l6 6M13 7l-6 6' };
+function shape(s, x = 0, y = 0, scale = 1) {
+  return el('g', { transform: `translate(${x} ${y}) scale(${scale})` },
+    el('circle', { cx: 10, cy: 10, r: 9, fill: `var(--${s})` }),
+    el('path', { d: MARK[s], fill: 'none', stroke: s === 'slow' ? '#191919' : '#fff', 'stroke-width': 2, 'stroke-linecap': 'round' }));
+}
+const icon = s => el('svg', { class: 'icon', viewBox: '0 0 20 20', 'aria-hidden': 'true' }, shape(s));
+
+function ago(ms) {
+  const min = Math.max(0, Math.round(ms / 60e3));
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `${h} h ${min % 60} min ago` : `${Math.floor(h / 24)} days ago`;
+}
+function clock(timezone) {
+  const f = o => new Intl.DateTimeFormat('en-GB', { timeZone: timezone, ...o });
+  const time = f({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const date = f({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const short = f({ day: 'numeric', month: 'short' });
+  const zone = timezone === 'Asia/Kolkata' ? 'IST' : timezone;
+  const key = new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
+  return {
+    zone, time: t => time.format(new Date(t)), date: t => date.format(new Date(t)),
+    short: t => short.format(new Date(t)), dayKey: t => key.format(new Date(t)),
+    full: t => t ? `${short.format(new Date(t))}, ${time.format(new Date(t))} ${zone}` : 'never',
+  };
+}
+
+// When tests ran: one column per day, height by time of day.
+function testLog(feed, c) {
+  const W = 620, H = 190, L = 44, R = 8, T = 8, B = 24;
+  const days = [...Array(LOG_DAYS)].map((_, i) => Date.now() - (LOG_DAYS - 1 - i) * 24 * HOUR);
+  const step = (W - L - R) / LOG_DAYS, y = h => T + (h / 24) * (H - T - B);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `When tests ran in the last ${LOG_DAYS} days` });
+  for (const h of [0, 6, 12, 18, 24]) {
+    svg.append(el('line', { x1: L, x2: W - R, y1: y(h), y2: y(h), stroke: 'var(--line)' }),
+      el('text', { x: L - 8, y: y(h) + 4, 'text-anchor': 'end' }, `${String(h).padStart(2, '0')}:00`));
+  }
+  const runs = new Map();
+  for (const m of feed.monitors) for (const p of m.recent) {
+    const r = runs.get(p.t) || runs.set(p.t, { n: 0, down: 0, slow: 0 }).get(p.t);
+    r.n++; if (p.s !== 'up') r[p.s]++;
+  }
+  days.forEach((d, i) => {
+    const x = L + step * (i + .5);
+    if ((LOG_DAYS - 1 - i) % 2 === 0) svg.append(el('text', { x, y: H - 6, 'text-anchor': 'middle' }, c.short(d)));
+    for (const [t, r] of runs) {
+      if (c.dayKey(t) !== c.dayKey(d)) continue;
+      const [h, min] = c.time(t).split(':').map(Number);
+      const s = r.down ? 'down' : r.slow ? 'slow' : 'up';
+      const mark = el('g', {}, shape(s, x - 8, y(h + min / 60) - 8, .8), el('circle', { cx: x, cy: y(h + min / 60), r: 14, fill: 'transparent' }));
+      svg.append(withTip(mark, `${c.full(t)}\n${r.n - r.down} of ${r.n} APIs working`));
+    }
+  });
+  return svg;
+}
+
+function responseChart(m, c) {
+  const pts = m.recent.filter(p => p.s !== 'down').slice(-STRIP_RUNS);
+  if (pts.length < 2) return el('p', { class: 'muted' }, 'A response time chart appears after two successful tests.');
+  const W = 620, H = 120, L = 44, R = 8, T = 10, B = 22;
+  const peak = Math.max(...pts.map(p => p.ms)) / 1000;
+  const unit = 10 ** Math.floor(Math.log10(peak));
+  const max = [1, 2, 5, 10].map(n => n * unit).find(n => n >= peak);
+  const x = i => L + i * (W - L - R) / (pts.length - 1), y = s => H - B - (s / max) * (H - T - B);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${m.name} response time in seconds` });
+  for (const v of [0, max / 2, max]) svg.append(
+    el('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: 'var(--line)' }),
+    el('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, `${+v.toPrecision(2)} s`));
+  svg.append(el('polyline', { points: pts.map((p, i) => `${x(i)},${y(p.ms / 1000)}`).join(' '), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2, 'stroke-linejoin': 'round' }),
+    el('text', { x: L, y: H - 4 }, c.short(pts[0].t)), el('text', { x: W - R, y: H - 4, 'text-anchor': 'end' }, c.short(pts.at(-1).t)));
+  const w = (W - L - R) / (pts.length - 1);
+  pts.forEach((p, i) => {
+    const dot = el('circle', { cx: x(i), cy: y(p.ms / 1000), r: 4, fill: 'var(--series)', stroke: 'var(--surface)', 'stroke-width': 2, opacity: 0 });
+    const hit = el('rect', { x: x(i) - w / 2, y: 0, width: w, height: H - B, fill: 'transparent' });
+    hit.addEventListener('pointerenter', () => dot.setAttribute('opacity', 1));
+    hit.addEventListener('pointerleave', () => dot.setAttribute('opacity', 0));
+    svg.append(dot, withTip(hit, `${c.full(p.t)}\n${(p.ms / 1000).toFixed(2)} s`));
+  });
+  return svg;
+}
+
+function row(m, c) {
+  const ok = m.recent.filter(p => p.s !== 'down').length;
+  const strip = el('div', { class: 'strip', role: 'img', 'aria-label': `${ok} of the last ${m.recent.length} tests passed` });
+  const last = m.recent.slice(-STRIP_RUNS);
+  for (let i = last.length; i < STRIP_RUNS; i++) strip.append(el('span'));
+  for (const p of last) strip.append(withTip(el('span', { class: p.s }), `${c.full(p.t)}\n${LABEL[p.s]}${p.why ? `: ${p.why}` : `, ${(p.ms / 1000).toFixed(1)} s`}`));
+  const table = el('table', {}, el('thead', {}, el('tr', {}, ...['Tested', 'Result', 'Response', 'Problem'].map(h => el('th', {}, h)))),
+    el('tbody', {}, ...m.recent.slice(-8).reverse().map(p => el('tr', {}, ...[c.full(p.t), LABEL[p.s], `${(p.ms / 1000).toFixed(1)} s`, p.why || ''].map(v => el('td', {}, v))))));
+  const link = /^https?:/.test(m.url) ? el('a', { href: m.url, rel: 'noreferrer' }, 'Open this API') : null;
+  return el('details', { class: 'row' },
+    el('summary', {}, icon(m.status), el('span', { class: 'name' }, m.name), el('span', { class: 'state muted' }, LABEL[m.status]), strip,
+      withTip(el('span', { class: 'right' }, `${+(100 * ok / m.recent.length).toFixed(1)}%`), `${ok} of the last ${m.recent.length} tests passed`)),
+    el('div', { class: 'detail' },
+      m.reason ? el('p', {}, `${m.reason}. Failing since ${c.full(m.since)}. Last worked: ${c.full(m.lastOkAt)}.`) : null,
+      el('p', { class: 'muted' }, m.items != null ? `${m.items} records found in the last test. ` : '', link),
+      el('h3', {}, 'Response time'), responseChart(m, c),
+      el('h3', { style: 'margin-top:16px' }, 'Latest tests'), el('div', { class: 'scroll' }, table)));
+}
+
+function render(feed) {
+  const c = clock(feed.timezone || 'UTC');
+  const age = Date.now() - new Date(feed.testedAt);
+  const overdue = age > (feed.overdueAfterHours || 13) * HOUR;
+  const down = feed.monitors.filter(m => m.status === 'down').length;
+  const slow = feed.monitors.filter(m => m.status === 'slow').length;
+  const worst = down ? 'down' : slow ? 'slow' : 'up';
+  const verdict = down ? `${down} of ${feed.monitors.length} APIs not working`
+    : slow ? `All working, ${slow} slow` : `All ${feed.monitors.length} APIs working`;
+  const out = [el('h1', {}, feed.title)];
+  if (overdue || feed.lastAttemptOk === false) {
+    out.push(el('div', { class: 'panel notice', role: 'alert' }, el('strong', {}, overdue ? 'The tester itself may have stopped. ' : 'The last test could not run. '),
+      overdue ? `No test has finished since ${c.full(feed.testedAt)}, so the results below may be out of date.`
+        : `At ${c.full(feed.lastAttemptAt)} the tester had no internet access. The results below are from the test before.`));
+  }
+  out.push(el('section', { class: 'panel hero' },
+    el('div', {}, el('h3', {}, 'Last tested'), el('div', { class: 'time' }, c.time(feed.testedAt)), el('div', { class: 'date' }, c.date(feed.testedAt)),
+      el('div', { class: 'muted' }, `${c.zone}, ${ago(age)}`), el('div', { class: 'verdict' }, icon(worst), verdict)),
+    el('div', {}, el('h3', {}, `Every test in the last ${LOG_DAYS} days, by time of day`), testLog(feed, c),
+      el('div', { class: 'legend' }, ...[['up', 'All working'], ['slow', 'Some slow'], ['down', 'Some not working']].map(([s, t]) => el('span', {}, icon(s), t))))));
+  for (const g of feed.groups) {
+    const mine = feed.monitors.filter(m => m.group === g.id);
+    if (mine.length) out.push(el('section', { class: 'panel' },
+      el('div', { class: 'group-head' }, el('h2', {}, g.name), el('span', { class: 'muted' }, `Last ${STRIP_RUNS} tests, and share passed in about 30 days`)), ...mine.map(m => row(m, c))));
+  }
+  return out;
+}
+
+async function getJson(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`error ${res.status}`);
+  return res.json();
+}
+async function load() {
+  const feeds = await getJson('feeds.json');
+  const parts = await Promise.all(feeds.map(url => getJson(url).then(render).catch(err =>
+    [el('div', { class: 'panel notice', role: 'alert' }, `Results from ${url} could not be loaded (${err.message}).`)])));
+  // Keeps opened rows open when the page refreshes itself.
+  const open = new Set([...document.querySelectorAll('details[open] .name')].map(n => n.textContent));
+  app.replaceChildren(...parts.flat());
+  for (const n of document.querySelectorAll('details .name')) if (open.has(n.textContent)) n.closest('details').open = true;
+}
+const start = () => load().catch(err => { app.textContent = `The dashboard could not load (${err.message}).`; });
+start();
+setInterval(start, 5 * 60e3);
+</script>
+</body>
+</html>

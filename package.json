@@ -1,0 +1,15 @@
+{
+  "name": "har-ghar-api-dilao-yojna",
+  "version": "1.0.0",
+  "description": "Tests the Sansad and PRS India data APIs on a schedule, alerts on failure, and publishes a dashboard.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "check": "node src/check.mjs",
+    "alert": "node src/alert.mjs",
+    "build": "node src/build.mjs",
+    "serve": "node src/serve.mjs",
+    "test": "node --test"
+  }
+}

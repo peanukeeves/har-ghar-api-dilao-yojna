@@ -1,0 +1,104 @@
+{
+  "title": "Parliament API tracker",
+  "timezone": "Asia/Kolkata",
+  "overdueAfterHours": 13,
+  "defaults": {
+    "timeoutMs": 45000,
+    "slowMs": 20000,
+    "retryDelaysMs": [20000, 60000]
+  },
+  "control": [
+    "https://www.google.com/generate_204",
+    "https://www.cloudflare.com/cdn-cgi/trace"
+  ],
+  "groups": [
+    { "id": "sansad", "name": "Sansad", "site": "https://sansad.in/ls" },
+    { "id": "prs", "name": "PRS India", "site": "https://prsindia.org/" }
+  ],
+  "monitors": [
+    {
+      "id": "sansad-bills",
+      "group": "sansad",
+      "name": "Bills, both Houses",
+      "url": "https://sansad.in/api_rs/legislation/getBills?loksabha=&sessionNo=&billName=&house=&ministryName=&billType=Government&billCategory=&billStatus=&introductionDateFrom=01%2F12%2F2025&introductionDateTo=31%2F12%2F2025&passedInLsDateFrom=&passedInLsDateTo=&passedInRsDateFrom=&passedInRsDateTo=&page=1&size=10&locale=en&sortOn=billIntroducedDate&sortBy=desc",
+      "expect": { "type": "json", "path": "records", "minItems": 5, "fields": ["billName", "billNumber", "billIntroducedDate", "billIntroducedInHouse"], "contains": ["SECURITIES MARKETS CODE"] }
+    },
+    {
+      "id": "sansad-bill-statuses",
+      "group": "sansad",
+      "name": "Bill statuses",
+      "url": "https://sansad.in/api_rs/legislation/getBillStatus?locale=en",
+      "expect": { "type": "json", "minItems": 5, "contains": ["Pending", "Assented"] }
+    },
+    {
+      "id": "sansad-ministries",
+      "group": "sansad",
+      "name": "Ministries",
+      "url": "https://sansad.in/api_rs/legislation/getMinistryName?locale=en",
+      "expect": { "type": "json", "minItems": 20, "contains": ["RAILWAYS"] }
+    },
+    {
+      "id": "sansad-sessions",
+      "group": "sansad",
+      "name": "Lok Sabha sessions",
+      "url": "https://sansad.in/api_ls/business/getAllLoksabhaAndSession?locale=en",
+      "expect": { "type": "json", "minItems": 5, "fields": ["loksabha", "sessions"] }
+    },
+    {
+      "id": "sansad-members",
+      "group": "sansad",
+      "name": "Member search",
+      "url": "https://sansad.in/api_ls/member?loksabha=18&sitting=1&locale=en&searchText=tharoor&page=1&size=5",
+      "expect": { "type": "json", "path": "membersDtoList", "minItems": 1, "fields": ["mpsno", "lastName", "constName"], "contains": ["Tharoor"] }
+    },
+    {
+      "id": "sansad-questions",
+      "group": "sansad",
+      "name": "Lok Sabha questions",
+      "url": "https://sansad.in/api_ls/question/qetFilteredQuestionsAns?loksabhaNo=18&sessionNumber=8&pageNo=1&locale=en&pageSize=3",
+      "expect": { "type": "json", "path": "0.listOfQuestions", "minItems": 1, "fields": ["quesNo", "subjects", "ministry", "questionsFilePath"] }
+    },
+    {
+      "id": "sansad-committees",
+      "group": "sansad",
+      "name": "Committees",
+      "url": "https://sansad.in/api_ls/committee/allCommittee",
+      "expect": { "type": "json", "minItems": 10, "fields": ["committeeCode", "committeeName"] }
+    },
+    {
+      "id": "prs-bills",
+      "group": "prs",
+      "name": "Bill search",
+      "url": "https://prsindia.org/billtrack/category/billtrack?BillActsBillsParliamentSearch%5Btitle%5D=&BillActsBillsParliamentSearch%5Bbill_status_id%5D=&BillActsBillsParliamentSearch%5Bdate_of_introduction%5D=",
+      "expect": { "type": "html", "contains": ["id=\"parliament_view\"", "views-field-field-bill-status"], "pattern": "<h3[^>]*>\\s*<a\\s[^>]*href=\"/billtrack/[^\"]+\"", "minItems": 100 }
+    },
+    {
+      "id": "prs-bill-page",
+      "group": "prs",
+      "name": "Bill page with timeline",
+      "url": "https://prsindia.org/billtrack/the-waqf-amendment-bill-2024",
+      "expect": { "type": "html", "contains": ["node-bill", "field-name-title-field", "body_content", "pdf_html_links", "Minority Affairs"], "pattern": "bp-link-slides", "minItems": 1 }
+    },
+    {
+      "id": "prs-acts",
+      "group": "prs",
+      "name": "Acts of Parliament",
+      "url": "https://prsindia.org/acts/parliament?title=&year=All",
+      "expect": { "type": "html", "contains": ["views-field-title-field"], "pattern": "href=\"/files/bills_acts/acts_parliament/[^\"]+\"", "minItems": 100 }
+    },
+    {
+      "id": "prs-committee-reports",
+      "group": "prs",
+      "name": "Committee reports",
+      "url": "https://prsindia.org/policy/report-summaries?PolicyCommitteeReportsSearch%5Btitle%5D=&PolicyCommitteeReportsSearch%5Bparliament_commettee_id%5D=",
+      "expect": { "type": "html", "pattern": "<h3[^>]*>\\s*<a\\s[^>]*href=\"/policy/report-summaries/[^\"]+\"", "minItems": 50 }
+    },
+    {
+      "id": "prs-state-bills",
+      "group": "prs",
+      "name": "State bills",
+      "url": "https://prsindia.org/bills/states?title=&state=All&year=2024&page=1&per-page=50",
+      "expect": { "type": "html", "contains": ["views-field-field-bill-status"], "pattern": "<h3[^>]*>\\s*<a\\s[^>]*href=\"/files/bills_acts/bills_states/[^\"]+\"", "minItems": 20 }
+    }
+  ]
+}

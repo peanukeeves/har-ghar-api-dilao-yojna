@@ -1,0 +1,87 @@
+name: Test the APIs
+
+on:
+  schedule:
+    # Four times a day: 02:47, 08:47, 14:47 and 20:47 India time.
+    # GitHub sometimes delays or skips a run, so four keeps at least three.
+    - cron: "17 3,9,15,21 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [monitors.json, "src/**", "site/**", .github/workflows/check.yml]
+
+concurrency:
+  group: check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      issues: write
+      pages: read
+    outputs:
+      dashboard: ${{ steps.pages.outputs.url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Test every API
+        run: npm run check
+
+      # Runs even when testing failed. The regular commits also keep GitHub
+      # from pausing the schedule after 60 quiet days.
+      - name: Save the results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data STATUS.md
+          git diff --cached --quiet && exit 0
+          git commit -m "Record API test results"
+          git pull --rebase
+          git push
+
+      - name: Find the dashboard address
+        id: pages
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null) || url=""
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          [ -n "$url" ] || echo "::notice::Turn on the dashboard under Settings > Pages > Source: GitHub Actions"
+
+      - name: Send alerts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DASHBOARD_URL: ${{ steps.pages.outputs.url }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
+        run: npm run alert
+
+      - name: Build the dashboard
+        if: always() && steps.pages.outputs.url != ''
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        if: always() && steps.pages.outputs.url != ''
+        with:
+          path: dist
+
+  dashboard:
+    needs: check
+    if: always() && needs.check.outputs.dashboard != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
