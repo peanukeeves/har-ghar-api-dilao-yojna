@@ -1,0 +1,287 @@
+{
+ "title": "Parliament API tracker",
+ "timezone": "Asia/Kolkata",
+ "overdueAfterHours": 13,
+ "testedAt": "2026-12-22T14:47:45.104Z",
+ "lastAttemptAt": "2026-12-22T14:47:45.104Z",
+ "lastAttemptOk": true,
+ "groups": [
+  {
+   "id": "sansad",
+   "name": "Sansad",
+   "site": "https://sansad.in/ls"
+  },
+  {
+   "id": "prs",
+   "name": "PRS India",
+   "site": "https://prsindia.org/"
+  }
+ ],
+ "events": [],
+ "monitors": [
+  {
+   "id": "sansad-bills",
+   "group": "sansad",
+   "name": "Bills, both Houses",
+   "url": "https://sansad.in/api_rs/legislation/getBills?loksabha=&sessionNo=&billName=&house=&ministryName=&billType=Government&billCategory=&billStatus=&introductionDateFrom=01%2F12%2F2025&introductionDateTo=31%2F12%2F2025&passedInLsDateFrom=&passedInLsDateTo=&passedInRsDateFrom=&passedInRsDateTo=&page=1&size=10&locale=en&sortOn=billIntroducedDate&sortBy=desc",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 2169,
+   "items": 10,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 2169
+    }
+   ]
+  },
+  {
+   "id": "sansad-bill-statuses",
+   "group": "sansad",
+   "name": "Bill statuses",
+   "url": "https://sansad.in/api_rs/legislation/getBillStatus?locale=en",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 810,
+   "items": 9,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 810
+    }
+   ]
+  },
+  {
+   "id": "sansad-ministries",
+   "group": "sansad",
+   "name": "Ministries",
+   "url": "https://sansad.in/api_rs/legislation/getMinistryName?locale=en",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 275,
+   "items": 68,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 275
+    }
+   ]
+  },
+  {
+   "id": "sansad-sessions",
+   "group": "sansad",
+   "name": "Lok Sabha sessions",
+   "url": "https://sansad.in/api_ls/business/getAllLoksabhaAndSession?locale=en",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 536,
+   "items": 6,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 536
+    }
+   ]
+  },
+  {
+   "id": "sansad-members",
+   "group": "sansad",
+   "name": "Member search",
+   "url": "https://sansad.in/api_ls/member?loksabha=18&sitting=1&locale=en&searchText=tharoor&page=1&size=5",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 276,
+   "items": 1,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 276
+    }
+   ]
+  },
+  {
+   "id": "sansad-questions",
+   "group": "sansad",
+   "name": "Lok Sabha questions",
+   "url": "https://sansad.in/api_ls/question/qetFilteredQuestionsAns?loksabhaNo=18&sessionNumber=8&pageNo=1&locale=en&pageSize=3",
+   "status": "up",
+   "attempts": 2,
+   "httpStatus": 200,
+   "ms": 10726,
+   "items": 3,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 10726
+    }
+   ]
+  },
+  {
+   "id": "sansad-committees",
+   "group": "sansad",
+   "name": "Committees",
+   "url": "https://sansad.in/api_ls/committee/allCommittee",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 1055,
+   "items": 81,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 1055
+    }
+   ]
+  },
+  {
+   "id": "prs-bills",
+   "group": "prs",
+   "name": "Bill search",
+   "url": "https://prsindia.org/billtrack/category/billtrack?BillActsBillsParliamentSearch%5Btitle%5D=&BillActsBillsParliamentSearch%5Bbill_status_id%5D=&BillActsBillsParliamentSearch%5Bdate_of_introduction%5D=",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 1265,
+   "items": 985,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 1265
+    }
+   ]
+  },
+  {
+   "id": "prs-bill-page",
+   "group": "prs",
+   "name": "Bill page with timeline",
+   "url": "https://prsindia.org/billtrack/the-waqf-amendment-bill-2024",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 238,
+   "items": 1,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 238
+    }
+   ]
+  },
+  {
+   "id": "prs-acts",
+   "group": "prs",
+   "name": "Acts of Parliament",
+   "url": "https://prsindia.org/acts/parliament?title=&year=All",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 345,
+   "items": 561,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 345
+    }
+   ]
+  },
+  {
+   "id": "prs-committee-reports",
+   "group": "prs",
+   "name": "Committee reports",
+   "url": "https://prsindia.org/policy/report-summaries?PolicyCommitteeReportsSearch%5Btitle%5D=&PolicyCommitteeReportsSearch%5Bparliament_commettee_id%5D=",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 424,
+   "items": 476,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 424
+    }
+   ]
+  },
+  {
+   "id": "prs-state-bills",
+   "group": "prs",
+   "name": "State bills",
+   "url": "https://prsindia.org/bills/states?title=&state=All&year=2024&page=1&per-page=50",
+   "status": "up",
+   "attempts": 1,
+   "httpStatus": 200,
+   "ms": 547,
+   "items": 49,
+   "reason": null,
+   "testedAt": "2026-12-22T14:47:45.104Z",
+   "since": "2026-12-22T14:47:45.104Z",
+   "lastOkAt": "2026-12-22T14:47:45.104Z",
+   "recent": [
+    {
+     "t": "2026-12-22T14:47:45.104Z",
+     "s": "up",
+     "ms": 547
+    }
+   ]
+  }
+ ]
+}
