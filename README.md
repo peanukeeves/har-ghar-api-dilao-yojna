@@ -1,4 +1,4 @@
-# Parliament API tracker
+# Har Ghar सरकारी API Dilao Yojna
 
 Tests the Sansad and PRS India data APIs four times a day, alerts you when one stops working, and shows the results on a dashboard. It runs on GitHub by itself and has no dependencies beyond Node.js 20 or later.
 

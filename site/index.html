@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Parliament API tracker</title>
+<title>Har Ghar सरकारी API Dilao Yojna</title>
 <style>
 :root {
   color-scheme: light;
@@ -57,7 +57,18 @@ svg text { fill: var(--ink-2); font-size: 11px; }
 .legend span { display: flex; gap: 6px; align-items: center; }
 .legend .icon { width: 14px; height: 14px; }
 #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--page); padding: 6px 10px; border-radius: 6px; font-size: 13px; max-width: 280px; white-space: pre-line; z-index: 5; }
+.link { display: grid; grid-template-columns: minmax(130px, 1fr) 116px minmax(0, 2.6fr) 84px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.signal { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.link code { font: 12px/1.5 ui-monospace, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.links h3 { margin: 16px 0 8px; }
+button { font: inherit; font-size: 13px; padding: 5px 10px; color: var(--ink); background: var(--page); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+button:hover { border-color: var(--ink-2); }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
 @media (max-width: 720px) {
+  .link .signal { grid-column: 2; grid-row: 1; justify-self: end; }
+  .link code { grid-column: 1; }
+  .link { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .link button { justify-self: end; }
   .hero { grid-template-columns: 1fr; gap: 20px; }
   .row summary { grid-template-columns: 24px 1fr 76px; }
   .row .state { display: none; }
@@ -194,6 +205,37 @@ function row(m, c) {
       el('h3', { style: 'margin-top:16px' }, 'Latest tests'), el('div', { class: 'scroll' }, table)));
 }
 
+function copyButton(m) {
+  const button = el('button', { type: 'button', 'aria-label': `Copy the ${m.name} link` }, 'Copy');
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(m.url);
+      button.textContent = 'Copied';
+    } catch {
+      // Without clipboard permission, select the link so Ctrl+C works.
+      getSelection().selectAllChildren(button.parentElement.querySelector('code'));
+      button.textContent = 'Press Ctrl+C';
+    }
+    setTimeout(() => { button.textContent = 'Copy'; }, 2000);
+  });
+  return button;
+}
+
+// Every API address with a green or red signal. A slow API still works, so it is green.
+function links(feed) {
+  const section = el('section', { class: 'panel links' }, el('h2', {}, 'API links'));
+  for (const g of feed.groups) {
+    const mine = feed.monitors.filter(m => m.group === g.id);
+    if (!mine.length) continue;
+    section.append(el('h3', {}, g.name), ...mine.map(m => {
+      const s = m.status === 'down' ? 'down' : 'up';
+      return el('div', { class: 'link' }, el('span', { class: 'name' }, m.name),
+        el('span', { class: 'signal' }, icon(s), LABEL[s]), el('code', { title: m.url }, m.url), copyButton(m));
+    }));
+  }
+  return section;
+}
+
 function render(feed) {
   const c = clock(feed.timezone || 'UTC');
   const age = Date.now() - new Date(feed.testedAt);
@@ -214,6 +256,7 @@ function render(feed) {
       el('div', { class: 'muted' }, `${c.zone}, ${ago(age)}`), el('div', { class: 'verdict' }, icon(worst), verdict)),
     el('div', {}, el('h3', {}, `Every test in the last ${LOG_DAYS} days, by time of day`), testLog(feed, c),
       el('div', { class: 'legend' }, ...[['up', 'All working'], ['slow', 'Some slow'], ['down', 'Some not working']].map(([s, t]) => el('span', {}, icon(s), t))))));
+  out.push(links(feed));
   for (const g of feed.groups) {
     const mine = feed.monitors.filter(m => m.group === g.id);
     if (mine.length) out.push(el('section', { class: 'panel' },
